@@ -124,7 +124,7 @@
         {% if messages %}
             <div class="fixed top-4 right-4 z-50">
                 {% for category, message in messages %}
-                    <div class="px-6 py-3 rounded-lg mb-2 animate-fade {% if category == 'success' %}bg-green-500/20 border border-green-500 text-green-400{% else %}bg-red-500/20 border border-red-500 text-red-400{% endif %}">
+                    <div class="px-6 py-3 rounded-lg mb-2 animate-fade flash-message {% if category == 'success' %}bg-green-500/20 border border-green-500 text-green-400{% else %}bg-red-500/20 border border-red-500 text-red-400{% endif %}">
                         {{ message }}
                     </div>
                 {% endfor %}
@@ -145,20 +145,37 @@
                     <span class="text-xl font-bold glow-text">Computer-Store</span>
                 </a>
                 
-                <div class="hidden md:flex items-center space-x-2">
-                    <a href="{{ url_for('index') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page == 'home' %}bg-white/10{% endif %}" style="color: var(--text-primary);">🏠 หน้าหลัก</a>
-                    <a href="{{ url_for('products') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['products', 'product_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">💻 สินค้า</a>
-                    <a href="{{ url_for('categories_list') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['categories', 'category_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">📁 หมวดหมู่</a>
-                    <a href="{{ url_for('suppliers_list') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['suppliers', 'supplier_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">🚚 ผู้จัดจำหน่าย</a>
-                    <a href="{{ url_for('customers_list') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['customers', 'customer_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">👥 ลูกค้า</a>
-                    <a href="{{ url_for('employees_list') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['employees', 'employee_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">👨‍💼 พนักงาน</a>
-                    <a href="{{ url_for('orders_list') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['orders', 'order_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">📋 คำสั่งซื้อ</a>
+                <div class="hidden md:flex items-center space-x-1">
+                    <a href="{{ url_for('index') }}" class="px-3 py-2 rounded-lg hover:bg-opacity-10 {% if page == 'home' %}bg-white/10{% endif %}" style="color: var(--text-primary);">🏠 หน้าหลัก</a>
+                    <a href="{{ url_for('products') }}" class="px-3 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['products', 'product_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">💻 สินค้า</a>
+                    <a href="{{ url_for('categories_list') }}" class="px-3 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['categories', 'category_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">📁 หมวดหมู่</a>
+                    <a href="{{ url_for('suppliers_list') }}" class="px-3 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['suppliers', 'supplier_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">🚚 ผู้จัดจำหน่าย</a>
+                    <a href="{{ url_for('customers_list') }}" class="px-3 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['customers', 'customer_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">👥 ลูกค้า</a>
+                    <a href="{{ url_for('employees_list') }}" class="px-3 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['employees', 'employee_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">👨‍💼 พนักงาน</a>
+                    <a href="{{ url_for('orders_list') }}" class="px-3 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['orders', 'order_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">📋 คำสั่งซื้อ</a>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="flex-1 max-w-[200px] mx-4 hidden xl:block">
+                    <form action="{{ url_for('products' if page == 'products' else 'index') }}" method="GET" class="relative">
+                        <input type="text" name="search" value="{{ search_query or '' }}" placeholder="ค้นหาสินค้า..." 
+                               class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-sm focus:border-neon-blue focus:ring-1 focus:ring-neon-blue outline-none transition-all"
+                               style="color: var(--text-primary);">
+                        <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-neon-blue">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </button>
+                        {% if selected_category %}
+                            <input type="hidden" name="category" value="{{ selected_category }}">
+                        {% endif %}
+                    </form>
                 </div>
                 
-                <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-white/10" style="color: var(--text-primary);">
-                    <svg id="theme-icon-dark" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-                    <svg id="theme-icon-light" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                </button>
+                <div class="flex items-center space-x-2">
+                    <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-white/10" style="color: var(--text-primary);">
+                        <svg id="theme-icon-dark" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                        <svg id="theme-icon-light" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    </button>
+                </div>
             </div>
         </div>
     </nav>
@@ -168,110 +185,104 @@
         
         <!-- ==================== HOME PAGE ==================== -->
         {% if page == 'home' %}
-            <div class="mb-8">
-                <h1 class="text-3xl font-bold mb-2" style="color: var(--text-primary);">สินค้าแนะนำ</h1>
-                <p class="text-lg" style="color: var(--text-secondary);">สินค้าเทคโนโลยีล่าสุด</p>
-            </div>
-            
-            <!-- Category Filter -->
-            <div class="flex flex-wrap gap-2 mb-6">
-                <a href="{{ url_for('index') }}" class="px-4 py-2 rounded-full text-sm font-medium transition-all {% if not selected_category %}badge bg-white/10 border-neon-blue{% else %}bg-white/5 border border-white/10 hover:border-neon-blue/50{% endif %}" style="{% if not selected_category %}color: var(--accent);{% else %}color: var(--text-secondary);{% endif %}">ทั้งหมด</a>
-                {% for cat in categories %}
-                    <a href="{{ url_for('index') }}?category={{ cat.category_id }}" class="px-4 py-2 rounded-full text-sm font-medium transition-all {% if selected_category == cat.category_id|string %}badge bg-white/10 border-neon-blue{% else %}bg-white/5 border border-white/10 hover:border-neon-blue/50{% endif %}" style="{% if selected_category == cat.category_id|string %}color: var(--accent);{% else %}color: var(--text-secondary);{% endif %}">{{ cat.category_name }}</a>
-                {% endfor %}
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+                <div>
+                    <h1 class="text-3xl font-bold mb-2" style="color: var(--text-primary);">
+                        {% if search_query %}ผลการค้นหาสำหรับ "{{ search_query }}"{% else %}สินค้าแนะนำ{% endif %}
+                    </h1>
+                    <p class="text-lg" style="color: var(--text-secondary);">
+                        {% if search_query %}พบสินค้าที่เกี่ยวข้องทั้งหมด {{ products|length }} รายการ{% else %}สินค้าเทคโนโลยีล่าสุด{% endif %}
+                    </p>
+                </div>
+                
+                <!-- Category Filter -->
+                <div class="flex flex-wrap gap-2">
+                    <a href="{{ url_for('index', search=search_query) if search_query else url_for('index') }}" 
+                       class="px-4 py-2 rounded-full text-sm font-medium transition-all {% if not selected_category %}badge bg-white/10 border-neon-blue{% else %}bg-white/5 border border-white/10 hover:border-neon-blue/50{% endif %}" 
+                       style="{% if not selected_category %}color: var(--accent);{% else %}color: var(--text-secondary);{% endif %}">
+                        ทั้งหมด
+                    </a>
+                    {% for cat in categories %}
+                        <a href="{{ url_for('index', category=cat.category_id, search=search_query) if search_query else url_for('index', category=cat.category_id) }}" 
+                           class="px-4 py-2 rounded-full text-sm font-medium transition-all {% if selected_category == cat.category_id|string %}badge bg-white/10 border-neon-blue{% else %}bg-white/5 border border-white/10 hover:border-neon-blue/50{% endif %}" 
+                           style="{% if selected_category == cat.category_id|string %}color: var(--accent);{% else %}color: var(--text-secondary);{% endif %}">
+                            {{ cat.category_name }}
+                        </a>
+                    {% endfor %}
+                </div>
             </div>
             
             <!-- Product Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {% for product in products %}
-                    <div class="card rounded-2xl overflow-hidden animate-fade stagger-{{ loop.index0 % 4 + 1 }}">
-                        <div class="aspect-square bg-gradient-to-br from-dark-800 to-dark-900 relative overflow-hidden group">
-                            {% set primary_img = product_images.get(product.product_id) %}
-                            {% if primary_img %}
-                                <img src="{{ primary_img.thumbnail_url }}" alt="{{ product.product_name }}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" loading="lazy">
-                            {% else %}
-                                <div class="w-full h-full flex items-center justify-center">
-                                    <svg class="w-20 h-20 text-white/10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            {% if products %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {% for product in products %}
+                        <div class="card rounded-2xl overflow-hidden animate-fade stagger-{{ loop.index0 % 4 + 1 }}">
+                            <div class="aspect-square bg-gradient-to-br from-dark-800 to-dark-900 relative overflow-hidden group">
+                                {% set primary_img = product_images.get(product.product_id) %}
+                                {% if primary_img %}
+                                    <img src="{{ primary_img.thumbnail_url }}" alt="{{ product.product_name }}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" loading="lazy">
+                                {% else %}
+                                    <div class="w-full h-full flex items-center justify-center">
+                                        <svg class="w-20 h-20 text-white/10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                    </div>
+                                {% endif %}
+                                <div class="absolute top-3 left-3"><span class="px-3 py-1 rounded-full text-xs font-bold bg-neon-blue/20 text-neon-blue border border-neon-blue/30">{{ product.category_name }}</span></div>
+                                {% if primary_img %}<div class="absolute bottom-3 right-3 px-2 py-1 rounded-full bg-black/60 text-white text-xs">📸</div>{% endif %}
+                                <div class="quick-actions absolute inset-0 bg-black/60 flex items-center justify-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <a href="{{ url_for('product_edit', id=product.product_id) }}" class="p-3 rounded-full bg-white/20 hover:bg-white/30 transition-all"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
+                                    <a href="{{ url_for('product_delete', id=product.product_id) }}" class="p-3 rounded-full bg-red-500/20 hover:bg-red-500/30 transition-all" onclick="return confirm('ต้องการลบสินค้านี้หรือไม่?')"><svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></a>
                                 </div>
-                            {% endif %}
-                            <div class="absolute top-3 left-3"><span class="px-3 py-1 rounded-full text-xs font-bold bg-neon-blue/20 text-neon-blue border border-neon-blue/30">{{ product.category_name }}</span></div>
-                            {% if primary_img %}<div class="absolute bottom-3 right-3 px-2 py-1 rounded-full bg-black/60 text-white text-xs">📸</div>{% endif %}
-                            <div class="quick-actions absolute inset-0 bg-black/60 flex items-center justify-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <a href="{{ url_for('product_edit', id=product.product_id) }}" class="p-3 rounded-full bg-white/20 hover:bg-white/30 transition-all"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
-                                <a href="{{ url_for('product_delete', id=product.product_id) }}" class="p-3 rounded-full bg-red-500/20 hover:bg-red-500/30 transition-all" onclick="return confirm('ต้องการลบสินค้านี้หรือไม่?')"><svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></a>
+                            </div>
+                            <div class="p-4">
+                                <h3 class="font-semibold text-lg mb-1 truncate" style="color: var(--text-primary);">{{ product.product_name }}</h3>
+                                <p class="text-sm mb-2 truncate" style="color: var(--text-secondary);">{{ product.supplier_name }}</p>
+                                
+                                <!-- Description Snippet -->
+                                {% if product.description %}
+                                <p class="text-xs mb-1 line-clamp-1 opacity-70" style="color: var(--text-secondary);">{{ product.description }}</p>
+                                {% endif %}
+                                
+                                <!-- Specs Snippet -->
+                                {% if product.specifications %}
+                                <div class="flex items-center gap-1 mb-3">
+                                    <svg class="w-3 h-3 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>
+                                    <p class="text-xs line-clamp-1 font-mono" style="color: var(--accent);">{{ product.specifications }}</p>
+                                </div>
+                                {% endif %}
+                                
+                                <div class="flex items-center justify-between mt-auto">
+                                    <span class="text-xl font-bold badge">฿{{ "{:,.0f}".format(product.price) }}</span>
+                                    <span class="text-sm px-2 py-1 rounded-full {% if product.stock_quantity > 10 %}bg-green-500/20 text-green-400{% elif product.stock_quantity > 0 %}bg-yellow-500/20 text-yellow-400{% else %}bg-red-500/20 text-red-400{% endif %}">{{ product.stock_quantity }} ชิ้น</span>
+                                </div>
                             </div>
                         </div>
-                        <div class="p-4">
-                            <h3 class="font-semibold text-lg mb-1 truncate" style="color: var(--text-primary);">{{ product.product_name }}</h3>
-                            <p class="text-sm mb-2 truncate" style="color: var(--text-secondary);">{{ product.supplier_name }}</p>
-                            
-                            <!-- Description Snippet -->
-                            {% if product.description %}
-                            <p class="text-xs mb-1 line-clamp-1 opacity-70" style="color: var(--text-secondary);">{{ product.description }}</p>
-                            {% endif %}
-                            
-                            <!-- Specs Snippet -->
-                            {% if product.specifications %}
-                            <div class="flex items-center gap-1 mb-3">
-                                <svg class="w-3 h-3 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>
-                                <p class="text-xs line-clamp-1 font-mono" style="color: var(--accent);">{{ product.specifications }}</p>
-                            </div>
-                            {% endif %}
-                            
-                            <div class="flex items-center justify-between mt-auto">
-                                <span class="text-xl font-bold badge">฿{{ "{:,.0f}".format(product.price) }}</span>
-                                <span class="text-sm px-2 py-1 rounded-full {% if product.stock_quantity > 10 %}bg-green-500/20 text-green-400{% elif product.stock_quantity > 0 %}bg-yellow-500/20 text-yellow-400{% else %}bg-red-500/20 text-red-400{% endif %}">{{ product.stock_quantity }} ชิ้น</span>
-                            </div>
-                        </div>
-                    </div>
-                {% endfor %}
-            </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-20 card rounded-2xl">
+                    <svg class="w-20 h-20 mx-auto mb-4 text-gray-500/30" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <h2 class="text-2xl font-bold mb-2" style="color: var(--text-primary);">ไม่พบสินค้า</h2>
+                    <p style="color: var(--text-secondary);">ลองค้นหาด้วยคำอื่น หรือเปลี่ยนหมวดหมู่</p>
+                    <a href="{{ url_for('index') }}" class="mt-4 inline-block text-neon-blue hover:underline">ล้างการค้นหา</a>
+                </div>
+            {% endif %}
             
             <div class="mt-8 text-center">
                 <button onclick="toggleModal('add-product')" class="btn-primary px-8 py-4 rounded-xl text-white font-semibold text-lg">+ เพิ่มสินค้าใหม่</button>
             </div>
             
-            <!-- Add Product Modal -->
-            <div id="add-product" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-                <div class="card rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-                    <div class="flex items-center justify-between mb-6">
-                        <h2 class="text-2xl font-bold" style="color: var(--text-primary);">เพิ่มสินค้าใหม่</h2>
-                        <button onclick="toggleModal('add-product')" class="p-2 rounded-lg hover:bg-white/10"><svg class="w-6 h-6" style="color: var(--text-primary);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-                    </div>
-                    <form action="{{ url_for('product_add') }}" method="POST" class="space-y-4" enctype="multipart/form-data">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ชื่อสินค้า</label><input type="text" name="product_name" required class="form-input w-full px-4 py-3 rounded-lg"></div>
-                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">หมวดหมู่</label><select name="category_id" required class="form-input w-full px-4 py-3 rounded-lg">{% for cat in categories %}<option value="{{ cat.category_id }}">{{ cat.category_name }}</option>{% endfor %}</select></div>
-                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ผู้จัดจำหน่าย</label><select name="supplier_id" required class="form-input w-full px-4 py-3 rounded-lg">{% for s in suppliers %}<option value="{{ s.supplier_id }}">{{ s.supplier_name }}</option>{% endfor %}</select></div>
-                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ราคา (บาท)</label><input type="number" name="price" step="0.01" required class="form-input w-full px-4 py-3 rounded-lg"></div>
-                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">จำนวนในสต็อก</label><input type="number" name="stock_quantity" value="0" required class="form-input w-full px-4 py-3 rounded-lg"></div>
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">รูปภาพสินค้า</label>
-                            <div class="border-2 border-dashed rounded-xl p-6 text-center transition-colors hover:border-neon-blue/50" style="border-color: var(--border-color);" ondragover="event.preventDefault(); this.classList.add('border-neon-blue'); this.classList.add('bg-white/5');" ondragleave="this.classList.remove('border-neon-blue'); this.classList.remove('bg-white/5');" ondrop="event.preventDefault(); this.classList.remove('border-neon-blue'); this.classList.remove('bg-white/5'); handleDrop(event);">
-                                <input type="file" name="image" id="image-upload" accept="image/*" class="hidden" onchange="previewImages(event)">
-                                <label for="image-upload" class="cursor-pointer">
-                                    <svg class="w-12 h-12 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                    <span class="text-sm font-medium" style="color: var(--text-primary);">คลิกหรือลากไฟล์มาวาง</span>
-                                    <span class="block text-xs mt-1" style="color: var(--text-secondary);">PNG, JPG, WebP (สูงสุด 5MB)</span>
-                                </label>
-                            </div>
-                            <div id="image-preview" class="grid grid-cols-4 gap-2 mt-4"></div>
-                        </div>
-                        <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">รายละเอียด</label><textarea name="description" rows="2" class="form-input w-full px-4 py-3 rounded-lg"></textarea></div>
-                        <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">สเปค</label><textarea name="specifications" rows="2" class="form-input w-full px-4 py-3 rounded-lg"></textarea></div>
-                        <div class="flex gap-3 pt-4">
-                            <a href="{{ url_for('index') }}" class="flex-1 px-6 py-3 rounded-lg text-center border" style="border-color: var(--border-color); color: var(--text-secondary);">← กลับหน้าหลัก</a>
-                            <button type="submit" class="flex-1 btn-primary px-6 py-3 rounded-lg text-white font-semibold">✓ บันทึก</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
         <!-- ==================== PRODUCTS PAGE ==================== -->
         {% elif page in ['products', 'product_edit'] and not product %}
-            <div class="mb-8 flex items-center justify-between">
-                <div><a href="{{ url_for('index') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับหน้าหลัก</a><h1 class="text-3xl font-bold mt-2" style="color: var(--text-primary);">จัดการสินค้า</h1></div>
+            <div class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <a href="{{ url_for('index') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับหน้าหลัก</a>
+                    <h1 class="text-3xl font-bold mt-2" style="color: var(--text-primary);">
+                        {% if search_query %}จัดการสินค้า: ผลการค้นหาสำหรับ "{{ search_query }}"{% else %}จัดการสินค้า{% endif %}
+                    </h1>
+                    {% if search_query %}
+                        <p class="text-sm mt-1" style="color: var(--text-secondary);">พบสินค้าทั้งหมด {{ products|length }} รายการ</p>
+                    {% endif %}
+                </div>
                 <button onclick="toggleModal('add-product')" class="btn-primary px-6 py-3 rounded-xl text-white font-semibold">+ เพิ่มสินค้า</button>
             </div>
             <div class="card rounded-2xl overflow-hidden">
@@ -289,26 +300,36 @@
                             </tr>
                         </thead>
                         <tbody>
-                            {% for product in products %}
-                                <tr class="hover:bg-white/5">
-                                    <td class="px-6 py-4 text-sm font-mono" style="color: var(--text-secondary);">{{ product.product_id }}</td>
-                                    <td class="px-6 py-4">
-                                        <div class="flex items-center gap-3">
-                                            {% set pimg = product_images.get(product.product_id) %}
-                                            {% if pimg %}<img src="{{ pimg.thumbnail_url }}" alt="" class="w-12 h-12 rounded-lg object-cover">{% else %}<div class="w-12 h-12 rounded-lg bg-gray-700 flex items-center justify-center"><svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div>{% endif %}
-                                            <span class="font-medium" style="color: var(--text-primary);">{{ product.product_name }}</span>
-                                        </div>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ product.category_name }}</td>
-                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ product.supplier_name }}</td>
-                                    <td class="px-6 py-4 text-right font-mono" style="color: var(--accent);">฿{{ "{:,.0f}".format(product.price) }}</td>
-                                    <td class="px-6 py-4 text-center"><span class="px-2 py-1 rounded-full text-xs {% if product.stock_quantity > 10 %}bg-green-500/20 text-green-400{% elif product.stock_quantity > 0 %}bg-yellow-500/20 text-yellow-400{% else %}bg-red-500/20 text-red-400{% endif %}">{{ product.stock_quantity }}</span></td>
-                                    <td class="px-6 py-4 text-center">
-                                        <a href="{{ url_for('product_edit', id=product.product_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1"><svg class="w-5 h-5 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
-                                        <a href="{{ url_for('product_delete', id=product.product_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1" onclick="return confirm('ต้องการลบสินค้านี้หรือไม่?')"><svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></a>
+                            {% if products %}
+                                {% for product in products %}
+                                    <tr class="hover:bg-white/5">
+                                        <td class="px-6 py-4 text-sm font-mono" style="color: var(--text-secondary);">{{ product.product_id }}</td>
+                                        <td class="px-6 py-4">
+                                            <div class="flex items-center gap-3">
+                                                {% set pimg = product_images.get(product.product_id) %}
+                                                {% if pimg %}<img src="{{ pimg.thumbnail_url }}" alt="" class="w-12 h-12 rounded-lg object-cover">{% else %}<div class="w-12 h-12 rounded-lg bg-gray-700 flex items-center justify-center"><svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div>{% endif %}
+                                                <span class="font-medium" style="color: var(--text-primary);">{{ product.product_name }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ product.category_name }}</td>
+                                        <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ product.supplier_name }}</td>
+                                        <td class="px-6 py-4 text-right font-mono" style="color: var(--accent);">฿{{ "{:,.0f}".format(product.price) }}</td>
+                                        <td class="px-6 py-4 text-center"><span class="px-2 py-1 rounded-full text-xs {% if product.stock_quantity > 10 %}bg-green-500/20 text-green-400{% elif product.stock_quantity > 0 %}bg-yellow-500/20 text-yellow-400{% else %}bg-red-500/20 text-red-400{% endif %}">{{ product.stock_quantity }}</span></td>
+                                        <td class="px-6 py-4 text-center">
+                                            <a href="{{ url_for('product_edit', id=product.product_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1"><svg class="w-5 h-5 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
+                                            <a href="{{ url_for('product_delete', id=product.product_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1" onclick="return confirm('ต้องการลบสินค้านี้หรือไม่?')"><svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="7" class="px-6 py-12 text-center">
+                                        <svg class="w-16 h-16 mx-auto mb-4 text-gray-500/20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                        <p class="text-lg font-medium" style="color: var(--text-secondary);">ไม่พบข้อมูลสินค้าที่ค้นหา</p>
+                                        <a href="{{ url_for('products') }}" class="mt-2 inline-block text-neon-blue hover:underline">แสดงสินค้าทั้งหมด</a>
                                     </td>
                                 </tr>
-                            {% endfor %}
+                            {% endif %}
                         </tbody>
                     </table>
                 </div>
@@ -729,6 +750,45 @@
         
     </main>
 
+    <!-- Add Product Modal (Global for Home & Products) -->
+    {% if page in ['home', 'products'] %}
+    <div id="add-product" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="card rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold" style="color: var(--text-primary);">เพิ่มสินค้าใหม่</h2>
+                <button onclick="toggleModal('add-product')" class="p-2 rounded-lg hover:bg-white/10"><svg class="w-6 h-6" style="color: var(--text-primary);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+            </div>
+            <form action="{{ url_for('product_add') }}" method="POST" class="space-y-4" enctype="multipart/form-data">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ชื่อสินค้า</label><input type="text" name="product_name" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                    <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">หมวดหมู่</label><select name="category_id" required class="form-input w-full px-4 py-3 rounded-lg">{% for cat in categories %}<option value="{{ cat.category_id }}">{{ cat.category_name }}</option>{% endfor %}</select></div>
+                    <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ผู้จัดจำหน่าย</label><select name="supplier_id" required class="form-input w-full px-4 py-3 rounded-lg">{% for s in suppliers %}<option value="{{ s.supplier_id }}">{{ s.supplier_name }}</option>{% endfor %}</select></div>
+                    <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ราคา (บาท)</label><input type="number" name="price" step="0.01" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                    <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">จำนวนในสต็อก</label><input type="number" name="stock_quantity" value="0" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">รูปภาพสินค้า</label>
+                    <div class="border-2 border-dashed rounded-xl p-6 text-center transition-colors hover:border-neon-blue/50" style="border-color: var(--border-color);" ondragover="event.preventDefault(); this.classList.add('border-neon-blue'); this.classList.add('bg-white/5');" ondragleave="this.classList.remove('border-neon-blue'); this.classList.remove('bg-white/5');" ondrop="event.preventDefault(); this.classList.remove('border-neon-blue'); this.classList.remove('bg-white/5'); handleDrop(event);">
+                        <input type="file" name="image" id="image-upload" accept="image/*" class="hidden" onchange="previewImages(event)">
+                        <label for="image-upload" class="cursor-pointer">
+                            <svg class="w-12 h-12 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            <span class="text-sm font-medium" style="color: var(--text-primary);">คลิกหรือลากไฟล์มาวาง</span>
+                            <span class="block text-xs mt-1" style="color: var(--text-secondary);">PNG, JPG, WebP (สูงสุด 5MB)</span>
+                        </label>
+                    </div>
+                    <div id="image-preview" class="grid grid-cols-4 gap-2 mt-4"></div>
+                </div>
+                <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">รายละเอียด</label><textarea name="description" rows="2" class="form-input w-full px-4 py-3 rounded-lg"></textarea></div>
+                <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">สเปค</label><textarea name="specifications" rows="2" class="form-input w-full px-4 py-3 rounded-lg"></textarea></div>
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="toggleModal('add-product')" class="flex-1 px-6 py-3 rounded-lg text-center border" style="border-color: var(--border-color); color: var(--text-secondary);">ยกเลิก</button>
+                    <button type="submit" class="flex-1 btn-primary px-6 py-3 rounded-lg text-white font-semibold">✓ บันทึก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Footer -->
     <footer class="border-t mt-12 py-8" style="border-color: var(--border-color); background-color: var(--bg-secondary);">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -804,7 +864,7 @@
         
         // Auto-hide Flash Messages after 3 seconds
         setTimeout(function() {
-            const messages = document.querySelectorAll('.animate-fade');
+            const messages = document.querySelectorAll('.flash-message');
             messages.forEach(msg => {
                 msg.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
                 msg.style.opacity = '0';

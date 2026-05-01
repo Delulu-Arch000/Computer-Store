@@ -228,33 +228,40 @@ def init_db():
 
 @app.route('/')
 def index():
-    """หน้าหลัก - แสดงสินค้าแบบ Grid Card Layout พร้อมกรองหมวดหมู่"""
+    """หน้าหลัก - แสดงสินค้าแบบ Grid Card Layout พร้อมกรองหมวดหมู่และค้นหา"""
     conn = get_db_connection()
     
-    # รับ category_id จาก query string (URL parameter)
+    # รับค่าจาก query string
     category_id = request.args.get('category')
+    search_query = request.args.get('search', '')
+    
+    query = '''
+        SELECT p.*, c.category_name, s.supplier_name
+        FROM products p
+        LEFT JOIN categories c ON p.category_id = c.category_id
+        LEFT JOIN suppliers s ON p.supplier_id = s.supplier_id
+        WHERE 1=1
+    '''
+    params = []
     
     if category_id:
-        products = conn.execute('''
-            SELECT p.*, c.category_name, s.supplier_name
-            FROM products p
-            LEFT JOIN categories c ON p.category_id = c.category_id
-            LEFT JOIN suppliers s ON p.supplier_id = s.supplier_id
-            WHERE p.category_id = ?
-            ORDER BY p.product_id DESC
-        ''', (category_id,)).fetchall()
-    else:
-        products = conn.execute('''
-            SELECT p.*, c.category_name, s.supplier_name
-            FROM products p
-            LEFT JOIN categories c ON p.category_id = c.category_id
-            LEFT JOIN suppliers s ON p.supplier_id = s.supplier_id
-            ORDER BY p.product_id DESC
-        ''').fetchall()
+        query += ' AND p.category_id = ?'
+        params.append(category_id)
+        
+    if search_query:
+        query += ' AND (p.product_name LIKE ? OR p.description LIKE ? OR p.specifications LIKE ?)'
+        search_param = f'%{search_query}%'
+        params.extend([search_param, search_param, search_param])
+        
+    query += ' ORDER BY p.product_id DESC'
+    
+    products = conn.execute(query, params).fetchall()
     
     # ดึงข้อมูล categories สำหรับ filter
     categories = conn.execute('SELECT * FROM categories ORDER BY category_name').fetchall()
-    
+    # ดึงข้อมูล suppliers สำหรับ Modal เพิ่มสินค้า
+    suppliers = conn.execute('SELECT * FROM suppliers ORDER BY supplier_name').fetchall()
+
     # ดึงรูปภาพหลักของแต่ละสินค้า (สำหรับแสดงใน Card)
     product_images = {}
     for product in products:
@@ -276,22 +283,34 @@ def index():
             product_images[product['product_id']] = dict(img)
     
     conn.close()
-    return render_template('index.html', products=products, categories=categories, 
-                          product_images=product_images, page='home', selected_category=category_id)
-
+    return render_template('index.html', products=products, categories=categories, suppliers=suppliers,
+                          product_images=product_images, page='home', 
+                          selected_category=category_id, search_query=search_query)
 # ==================== PRODUCTS CRUD ====================
 
 @app.route('/products')
 def products():
-    """หน้าแสดงรายการสินค้าทั้งหมด"""
+    """หน้าแสดงรายการสินค้าทั้งหมด พร้อมระบบค้นหา"""
     conn = get_db_connection()
-    products = conn.execute('''
+    search_query = request.args.get('search', '')
+    
+    query = '''
         SELECT p.*, c.category_name, s.supplier_name
         FROM products p
         LEFT JOIN categories c ON p.category_id = c.category_id
         LEFT JOIN suppliers s ON p.supplier_id = s.supplier_id
-        ORDER BY p.product_id DESC
-    ''').fetchall()
+        WHERE 1=1
+    '''
+    params = []
+    
+    if search_query:
+        query += ' AND (p.product_name LIKE ? OR p.description LIKE ? OR p.specifications LIKE ?)'
+        search_param = f'%{search_query}%'
+        params.extend([search_param, search_param, search_param])
+        
+    query += ' ORDER BY p.product_id DESC'
+    
+    products = conn.execute(query, params).fetchall()
     categories = conn.execute('SELECT * FROM categories ORDER BY category_name').fetchall()
     suppliers = conn.execute('SELECT * FROM suppliers ORDER BY supplier_name').fetchall()
     
@@ -312,11 +331,15 @@ def products():
                 LIMIT 1
             ''', (product['product_id'],)).fetchone()
         
-        product_images[product['product_id']] = primary_img
+        if primary_img:
+            product_images[product['product_id']] = dict(primary_img)
+        else:
+            product_images[product['product_id']] = None
     
     conn.close()
     return render_template('index.html', products=products, categories=categories, 
-                          suppliers=suppliers, product_images=product_images, page='products')
+                          suppliers=suppliers, product_images=product_images, 
+                          page='products', search_query=search_query)
 
 @app.route('/product/add', methods=['POST'])
 def product_add():
