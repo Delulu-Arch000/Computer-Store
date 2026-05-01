@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Computer-Store | ระบบจัดการข้อมูล</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {'50':'#f0f9ff','100':'#e0f2fe','200':'#bae6fd','300':'#7dd3fc','400':'#38bdf8','500':'#0ea5e9','600':'#0284c7','700':'#0369a1','800':'#075985','900':'#0c4a6e'},
+                        dark: {'50':'#f8fafc','100':'#f1f5f9','200':'#e2e8f0','300':'#cbd5e1','400':'#94a3b8','500':'#64748b','600':'#475569','700':'#334155','800':'#1e293b','900':'#0f172a','950':'#020617'},
+                        neon: {'blue':'#00d4ff','green':'#00ff88','purple':'#a855f7','pink':'#ff006e'}
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Prompt', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Dark Theme - Tech/Gaming */
+        [data-theme="dark"] {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a24;
+            --bg-hover: #22222e;
+            --text-primary: #e4e4e7;
+            --text-secondary: #a1a1aa;
+            --border-color: #2a2a3a;
+            --accent: #00d4ff;
+            --accent-glow: rgba(0, 212, 255, 0.3);
+        }
+        
+        /* Light Theme - Clean/Professional */
+        [data-theme="light"] {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --bg-hover: #f1f5f9;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --accent: #0ea5e9;
+            --accent-glow: rgba(14, 165, 233, 0.2);
+        }
+        
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+        
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px var(--accent-glow);
+            border-color: var(--accent);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+        
+        .glow-text {
+            text-shadow: 0 0 10px var(--accent);
+        }
+        
+        .badge {
+            background: linear-gradient(135deg, #00d4ff, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .quick-actions { opacity: 0; transform: translateY(10px); transition: all 0.3s ease; }
+        .card:hover .quick-actions { opacity: 1; transform: translateY(0); }
+        
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+        
+        .form-input { background-color: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary); transition: all 0.3s ease; }
+        .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); outline: none; }
+        
+        .data-table { border-collapse: separate; border-spacing: 0; }
+        .data-table th { background-color: var(--bg-secondary); position: sticky; top: 0; z-index: 10; }
+        .data-table td, .data-table th { border-bottom: 1px solid var(--border-color); }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade { animation: fadeIn 0.5s ease forwards; }
+        .stagger-1 { animation-delay: 0.1s; } .stagger-2 { animation-delay: 0.2s; }
+        .stagger-3 { animation-delay: 0.3s; } .stagger-4 { animation-delay: 0.4s; }
+
+        /* Multi-line truncation */
+        .line-clamp-1 {
+            display: -webkit-box;
+            -webkit-line-clamp: 1;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="fixed top-4 right-4 z-50">
+                {% for category, message in messages %}
+                    <div class="px-6 py-3 rounded-lg mb-2 animate-fade {% if category == 'success' %}bg-green-500/20 border border-green-500 text-green-400{% else %}bg-red-500/20 border border-red-500 text-red-400{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-40 backdrop-blur-lg border-b" style="background-color: var(--bg-secondary); border-color: var(--border-color);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <a href="{{ url_for('index') }}" class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-blue to-neon-purple flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                    <span class="text-xl font-bold glow-text">Computer-Store</span>
+                </a>
+                
+                <div class="hidden md:flex items-center space-x-2">
+                    <a href="{{ url_for('index') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page == 'home' %}bg-white/10{% endif %}" style="color: var(--text-primary);">🏠 หน้าหลัก</a>
+                    <a href="{{ url_for('products') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['products', 'product_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">💻 สินค้า</a>
+                    <a href="{{ url_for('categories_list') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['categories', 'category_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">📁 หมวดหมู่</a>
+                    <a href="{{ url_for('suppliers_list') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['suppliers', 'supplier_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">🚚 ผู้จัดจำหน่าย</a>
+                    <a href="{{ url_for('customers_list') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['customers', 'customer_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">👥 ลูกค้า</a>
+                    <a href="{{ url_for('employees_list') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['employees', 'employee_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">👨‍💼 พนักงาน</a>
+                    <a href="{{ url_for('orders_list') }}" class="px-4 py-2 rounded-lg hover:bg-opacity-10 {% if page in ['orders', 'order_edit'] %}bg-white/10{% endif %}" style="color: var(--text-primary);">📋 คำสั่งซื้อ</a>
+                </div>
+                
+                <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-white/10" style="color: var(--text-primary);">
+                    <svg id="theme-icon-dark" class="w-6 h-6 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                    <svg id="theme-icon-light" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- ==================== HOME PAGE ==================== -->
+        {% if page == 'home' %}
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold mb-2" style="color: var(--text-primary);">สินค้าแนะนำ</h1>
+                <p class="text-lg" style="color: var(--text-secondary);">สินค้าเทคโนโลยีล่าสุด</p>
+            </div>
+            
+            <!-- Category Filter -->
+            <div class="flex flex-wrap gap-2 mb-6">
+                <a href="{{ url_for('index') }}" class="px-4 py-2 rounded-full text-sm font-medium transition-all {% if not selected_category %}badge bg-white/10 border-neon-blue{% else %}bg-white/5 border border-white/10 hover:border-neon-blue/50{% endif %}" style="{% if not selected_category %}color: var(--accent);{% else %}color: var(--text-secondary);{% endif %}">ทั้งหมด</a>
+                {% for cat in categories %}
+                    <a href="{{ url_for('index') }}?category={{ cat.category_id }}" class="px-4 py-2 rounded-full text-sm font-medium transition-all {% if selected_category == cat.category_id|string %}badge bg-white/10 border-neon-blue{% else %}bg-white/5 border border-white/10 hover:border-neon-blue/50{% endif %}" style="{% if selected_category == cat.category_id|string %}color: var(--accent);{% else %}color: var(--text-secondary);{% endif %}">{{ cat.category_name }}</a>
+                {% endfor %}
+            </div>
+            
+            <!-- Product Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {% for product in products %}
+                    <div class="card rounded-2xl overflow-hidden animate-fade stagger-{{ loop.index0 % 4 + 1 }}">
+                        <div class="aspect-square bg-gradient-to-br from-dark-800 to-dark-900 relative overflow-hidden group">
+                            {% set primary_img = product_images.get(product.product_id) %}
+                            {% if primary_img %}
+                                <img src="{{ primary_img.thumbnail_url }}" alt="{{ product.product_name }}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" loading="lazy">
+                            {% else %}
+                                <div class="w-full h-full flex items-center justify-center">
+                                    <svg class="w-20 h-20 text-white/10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                </div>
+                            {% endif %}
+                            <div class="absolute top-3 left-3"><span class="px-3 py-1 rounded-full text-xs font-bold bg-neon-blue/20 text-neon-blue border border-neon-blue/30">{{ product.category_name }}</span></div>
+                            {% if primary_img %}<div class="absolute bottom-3 right-3 px-2 py-1 rounded-full bg-black/60 text-white text-xs">📸</div>{% endif %}
+                            <div class="quick-actions absolute inset-0 bg-black/60 flex items-center justify-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <a href="{{ url_for('product_edit', id=product.product_id) }}" class="p-3 rounded-full bg-white/20 hover:bg-white/30 transition-all"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
+                                <a href="{{ url_for('product_delete', id=product.product_id) }}" class="p-3 rounded-full bg-red-500/20 hover:bg-red-500/30 transition-all" onclick="return confirm('ต้องการลบสินค้านี้หรือไม่?')"><svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></a>
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <h3 class="font-semibold text-lg mb-1 truncate" style="color: var(--text-primary);">{{ product.product_name }}</h3>
+                            <p class="text-sm mb-2 truncate" style="color: var(--text-secondary);">{{ product.supplier_name }}</p>
+                            
+                            <!-- Description Snippet -->
+                            {% if product.description %}
+                            <p class="text-xs mb-1 line-clamp-1 opacity-70" style="color: var(--text-secondary);">{{ product.description }}</p>
+                            {% endif %}
+                            
+                            <!-- Specs Snippet -->
+                            {% if product.specifications %}
+                            <div class="flex items-center gap-1 mb-3">
+                                <svg class="w-3 h-3 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>
+                                <p class="text-xs line-clamp-1 font-mono" style="color: var(--accent);">{{ product.specifications }}</p>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="flex items-center justify-between mt-auto">
+                                <span class="text-xl font-bold badge">฿{{ "{:,.0f}".format(product.price) }}</span>
+                                <span class="text-sm px-2 py-1 rounded-full {% if product.stock_quantity > 10 %}bg-green-500/20 text-green-400{% elif product.stock_quantity > 0 %}bg-yellow-500/20 text-yellow-400{% else %}bg-red-500/20 text-red-400{% endif %}">{{ product.stock_quantity }} ชิ้น</span>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            
+            <div class="mt-8 text-center">
+                <button onclick="toggleModal('add-product')" class="btn-primary px-8 py-4 rounded-xl text-white font-semibold text-lg">+ เพิ่มสินค้าใหม่</button>
+            </div>
+            
+            <!-- Add Product Modal -->
+            <div id="add-product" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+                <div class="card rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold" style="color: var(--text-primary);">เพิ่มสินค้าใหม่</h2>
+                        <button onclick="toggleModal('add-product')" class="p-2 rounded-lg hover:bg-white/10"><svg class="w-6 h-6" style="color: var(--text-primary);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+                    </div>
+                    <form action="{{ url_for('product_add') }}" method="POST" class="space-y-4" enctype="multipart/form-data">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ชื่อสินค้า</label><input type="text" name="product_name" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">หมวดหมู่</label><select name="category_id" required class="form-input w-full px-4 py-3 rounded-lg">{% for cat in categories %}<option value="{{ cat.category_id }}">{{ cat.category_name }}</option>{% endfor %}</select></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ผู้จัดจำหน่าย</label><select name="supplier_id" required class="form-input w-full px-4 py-3 rounded-lg">{% for s in suppliers %}<option value="{{ s.supplier_id }}">{{ s.supplier_name }}</option>{% endfor %}</select></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ราคา (บาท)</label><input type="number" name="price" step="0.01" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">จำนวนในสต็อก</label><input type="number" name="stock_quantity" value="0" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">รูปภาพสินค้า</label>
+                            <div class="border-2 border-dashed rounded-xl p-6 text-center transition-colors hover:border-neon-blue/50" style="border-color: var(--border-color);" ondragover="event.preventDefault(); this.classList.add('border-neon-blue'); this.classList.add('bg-white/5');" ondragleave="this.classList.remove('border-neon-blue'); this.classList.remove('bg-white/5');" ondrop="event.preventDefault(); this.classList.remove('border-neon-blue'); this.classList.remove('bg-white/5'); handleDrop(event);">
+                                <input type="file" name="image" id="image-upload" accept="image/*" class="hidden" onchange="previewImages(event)">
+                                <label for="image-upload" class="cursor-pointer">
+                                    <svg class="w-12 h-12 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    <span class="text-sm font-medium" style="color: var(--text-primary);">คลิกหรือลากไฟล์มาวาง</span>
+                                    <span class="block text-xs mt-1" style="color: var(--text-secondary);">PNG, JPG, WebP (สูงสุด 5MB)</span>
+                                </label>
+                            </div>
+                            <div id="image-preview" class="grid grid-cols-4 gap-2 mt-4"></div>
+                        </div>
+                        <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">รายละเอียด</label><textarea name="description" rows="2" class="form-input w-full px-4 py-3 rounded-lg"></textarea></div>
+                        <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">สเปค</label><textarea name="specifications" rows="2" class="form-input w-full px-4 py-3 rounded-lg"></textarea></div>
+                        <div class="flex gap-3 pt-4">
+                            <a href="{{ url_for('index') }}" class="flex-1 px-6 py-3 rounded-lg text-center border" style="border-color: var(--border-color); color: var(--text-secondary);">← กลับหน้าหลัก</a>
+                            <button type="submit" class="flex-1 btn-primary px-6 py-3 rounded-lg text-white font-semibold">✓ บันทึก</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        <!-- ==================== PRODUCTS PAGE ==================== -->
+        {% elif page in ['products', 'product_edit'] and not product %}
+            <div class="mb-8 flex items-center justify-between">
+                <div><a href="{{ url_for('index') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับหน้าหลัก</a><h1 class="text-3xl font-bold mt-2" style="color: var(--text-primary);">จัดการสินค้า</h1></div>
+                <button onclick="toggleModal('add-product')" class="btn-primary px-6 py-3 rounded-xl text-white font-semibold">+ เพิ่มสินค้า</button>
+            </div>
+            <div class="card rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full">
+                        <thead>
+                            <tr>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">#</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">สินค้า</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">หมวดหมู่</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">ผู้จัดจำหน่าย</th>
+                                <th class="px-6 py-4 text-right text-sm font-semibold" style="color: var(--text-primary);">ราคา</th>
+                                <th class="px-6 py-4 text-center text-sm font-semibold" style="color: var(--text-primary);">สต็อก</th>
+                                <th class="px-6 py-4 text-center text-sm font-semibold" style="color: var(--text-primary);">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in products %}
+                                <tr class="hover:bg-white/5">
+                                    <td class="px-6 py-4 text-sm font-mono" style="color: var(--text-secondary);">{{ product.product_id }}</td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center gap-3">
+                                            {% set pimg = product_images.get(product.product_id) %}
+                                            {% if pimg %}<img src="{{ pimg.thumbnail_url }}" alt="" class="w-12 h-12 rounded-lg object-cover">{% else %}<div class="w-12 h-12 rounded-lg bg-gray-700 flex items-center justify-center"><svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div>{% endif %}
+                                            <span class="font-medium" style="color: var(--text-primary);">{{ product.product_name }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ product.category_name }}</td>
+                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ product.supplier_name }}</td>
+                                    <td class="px-6 py-4 text-right font-mono" style="color: var(--accent);">฿{{ "{:,.0f}".format(product.price) }}</td>
+                                    <td class="px-6 py-4 text-center"><span class="px-2 py-1 rounded-full text-xs {% if product.stock_quantity > 10 %}bg-green-500/20 text-green-400{% elif product.stock_quantity > 0 %}bg-yellow-500/20 text-yellow-400{% else %}bg-red-500/20 text-red-400{% endif %}">{{ product.stock_quantity }}</span></td>
+                                    <td class="px-6 py-4 text-center">
+                                        <a href="{{ url_for('product_edit', id=product.product_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1"><svg class="w-5 h-5 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
+                                        <a href="{{ url_for('product_delete', id=product.product_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1" onclick="return confirm('ต้องการลบสินค้านี้หรือไม่?')"><svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        <!-- ==================== PRODUCT EDIT PAGE ==================== -->
+        {% elif page == 'product_edit' and product %}
+            <div class="max-w-3xl mx-auto">
+                <a href="{{ url_for('products') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับไปหน้าสินค้า</a>
+                <div class="card rounded-2xl p-8 mt-4">
+                    <h1 class="text-2xl font-bold mb-6" style="color: var(--text-primary);">แก้ไขสินค้า</h1>
+                    <form action="{{ url_for('product_edit', id=product.product_id) }}" method="POST" class="space-y-4" enctype="multipart/form-data" onsubmit="console.log('Form onsubmit triggered!'); console.log('Form action:', this.action); console.log('Form method:', this.method);">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ชื่อสินค้า</label><input type="text" name="product_name" value="{{ product.product_name }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">หมวดหมู่</label><select name="category_id" required class="form-input w-full px-4 py-3 rounded-lg">{% for cat in categories %}<option value="{{ cat.category_id }}" {% if product.category_id == cat.category_id %}selected{% endif %}>{{ cat.category_name }}</option>{% endfor %}</select></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ผู้จัดจำหน่าย</label><select name="supplier_id" required class="form-input w-full px-4 py-3 rounded-lg">{% for s in suppliers %}<option value="{{ s.supplier_id }}" {% if product.supplier_id == s.supplier_id %}selected{% endif %}>{{ s.supplier_name }}</option>{% endfor %}</select></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ราคา (บาท)</label><input type="number" name="price" step="0.01" value="{{ product.price if product.price is not none else '' }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">จำนวนในสต็อก</label><input type="number" name="stock_quantity" value="{{ product.stock_quantity if product.stock_quantity is not none else '' }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">อัพโหลดรูปภาพเพิ่ม</label>
+                            <div class="border-2 border-dashed rounded-xl p-6 text-center transition-colors hover:border-neon-blue/50" style="border-color: var(--border-color);" ondragover="event.preventDefault(); this.classList.add('border-neon-blue');" ondragleave="this.classList.remove('border-neon-blue');" ondrop="event.preventDefault(); this.classList.remove('border-neon-blue'); handleDrop(event);">
+                                <input type="file" name="image" id="image-upload-edit" accept="image/*" class="hidden" onchange="previewImages(event)">
+                                <label for="image-upload-edit" class="cursor-pointer">
+                                    <svg class="w-12 h-12 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    <span class="text-sm font-medium" style="color: var(--text-primary);">คลิกหรือลากไฟล์มาวาง</span>
+                                    <span class="block text-xs mt-1" style="color: var(--text-secondary);">PNG, JPG, WebP (สูงสุด 5MB)</span>
+                                </label>
+                            </div>
+                            <div id="image-preview" class="grid grid-cols-4 gap-2 mt-4"></div>
+                        </div>
+                        {% if images and images|length > 0 %}
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">รูปภาพที่มีอยู่</label>
+                            <div class="grid grid-cols-4 gap-2">
+                                {% for img in images %}
+                                <div class="relative group aspect-square rounded-lg overflow-hidden border" style="border-color: var(--border-color);">
+                                    <img src="{{ img.thumbnail_url }}" alt="{{ img.alt_text }}" class="w-full h-full object-cover">
+                                    {% if img.is_primary %}<span class="absolute top-1 left-1 px-2 py-0.5 rounded text-xs font-bold bg-neon-blue text-black">หลัก</span>{% endif %}
+                                    <div class="absolute inset-0 bg-black/60 flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        {% if not img.is_primary %}
+                                        <button type="button" onclick="submitImageAction('{{ url_for('product_image_set_primary', product_id=product.product_id, image_id=img.image_id) }}')" class="p-1.5 rounded bg-neon-blue/20 hover:bg-neon-blue/40" title="ตั้งเป็นภาพหลัก">
+                                            <svg class="w-4 h-4 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                        </button>
+                                        {% endif %}
+                                        <button type="button" onclick="submitImageAction('{{ url_for('product_image_delete', product_id=product.product_id, image_id=img.image_id) }}', 'ต้องการลบรูปภาพนี้?')" class="p-1.5 rounded bg-red-500/20 hover:bg-red-500/40" title="ลบ">
+                                            <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>{% endif %}
+                        <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">รายละเอียด</label><textarea name="description" rows="2" class="form-input w-full px-4 py-3 rounded-lg">{{ product.description or '' }}</textarea></div>
+                        <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">สเปค</label><textarea name="specifications" rows="2" class="form-input w-full px-4 py-3 rounded-lg">{{ product.specifications or '' }}</textarea></div>
+                        <div class="flex gap-3 pt-4">
+                            <a href="{{ url_for('products') }}" class="flex-1 px-6 py-3 rounded-lg text-center border" style="border-color: var(--border-color); color: var(--text-secondary);">← กลับหน้าสินค้า</a>
+                            <button type="submit" class="flex-1 btn-primary px-6 py-3 rounded-lg text-white font-semibold">✓ บันทึกการแก้ไข</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        <!-- ==================== CATEGORIES PAGE ==================== -->
+        {% elif page == 'categories' %}
+            <div class="mb-8 flex items-center justify-between">
+                <div><a href="{{ url_for('index') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับหน้าหลัก</a><h1 class="text-3xl font-bold mt-2" style="color: var(--text-primary);">จัดการหมวดหมู่</h1></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {% for cat in categories %}
+                    <div class="card rounded-xl p-6">
+                        <div class="flex items-start justify-between">
+                            <div><h3 class="font-semibold text-lg" style="color: var(--text-primary);">{{ cat.category_name }}</h3><p class="text-sm mt-1" style="color: var(--text-secondary);">{{ cat.description }}</p></div>
+                            <div class="flex gap-2">
+                                <a href="{{ url_for('category_edit', id=cat.category_id) }}" class="p-2 rounded-lg hover:bg-white/10"><svg class="w-5 h-5 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
+                                <a href="{{ url_for('category_delete', id=cat.category_id) }}" class="p-2 rounded-lg hover:bg-white/10" onclick="return confirm('ต้องการลบหรือไม่?')"><svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="card rounded-xl p-6 mt-6">
+                <h3 class="font-semibold mb-4" style="color: var(--text-primary);">เพิ่มหมวดหมู่ใหม่</h3>
+                <form action="{{ url_for('category_add') }}" method="POST" class="flex gap-4">
+                    <input type="text" name="category_name" placeholder="ชื่อหมวดหมู่" required class="form-input flex-1 px-4 py-3 rounded-lg">
+                    <input type="text" name="description" placeholder="รายละเอียด" class="form-input flex-1 px-4 py-3 rounded-lg">
+                    <button type="submit" class="btn-primary px-6 py-3 rounded-lg text-white font-semibold">เพิ่ม</button>
+                </form>
+            </div>
+
+        {% elif page == 'category_edit' and category %}
+            <div class="max-w-2xl mx-auto">
+                <a href="{{ url_for('categories_list') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับไปหน้าหมวดหมู่</a>
+                <div class="card rounded-2xl p-8 mt-4">
+                    <h1 class="text-2xl font-bold mb-6" style="color: var(--text-primary);">แก้ไขหมวดหมู่</h1>
+                    <form action="{{ url_for('category_edit', id=category.category_id) }}" method="POST" class="space-y-4">
+                        <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ชื่อหมวดหมู่</label><input type="text" name="category_name" value="{{ category.category_name }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                        <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">รายละเอียด</label><textarea name="description" rows="3" class="form-input w-full px-4 py-3 rounded-lg">{{ category.description or '' }}</textarea></div>
+                        <div class="flex gap-3 pt-4">
+                            <a href="{{ url_for('categories_list') }}" class="flex-1 px-6 py-3 rounded-lg text-center border" style="border-color: var(--border-color); color: var(--text-secondary);">← กลับหน้าหมวดหมู่</a>
+                            <button type="submit" class="flex-1 btn-primary px-6 py-3 rounded-lg text-white font-semibold">✓ บันทึก</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        <!-- ==================== SUPPLIERS PAGE ==================== -->
+        {% elif page == 'suppliers' %}
+            <div class="mb-8 flex items-center justify-between">
+                <div><a href="{{ url_for('index') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับหน้าหลัก</a><h1 class="text-3xl font-bold mt-2" style="color: var(--text-primary);">จัดการผู้จัดจำหน่าย</h1></div>
+            </div>
+            <div class="card rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full">
+                        <thead>
+                            <tr>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">#</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">ชื่อบริษัท</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">ติดต่อ</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">อีเมล</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">ประเทศ</th>
+                                <th class="px-6 py-4 text-center text-sm font-semibold" style="color: var(--text-primary);">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in suppliers %}
+                                <tr class="hover:bg-white/5">
+                                    <td class="px-6 py-4 text-sm font-mono" style="color: var(--text-secondary);">{{ s.supplier_id }}</td>
+                                    <td class="px-6 py-4 font-medium" style="color: var(--text-primary);">{{ s.supplier_name }}</td>
+                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ s.contact_name }}</td>
+                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ s.email }}</td>
+                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ s.country }}</td>
+                                    <td class="px-6 py-4 text-center">
+                                        <a href="{{ url_for('supplier_edit', id=s.supplier_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1"><svg class="w-5 h-5 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
+                                        <a href="{{ url_for('supplier_delete', id=s.supplier_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1" onclick="return confirm('ต้องการลบหรือไม่?')"><svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card rounded-xl p-6 mt-6">
+                <h3 class="font-semibold mb-4" style="color: var(--text-primary);">เพิ่มผู้จัดจำหน่ายใหม่</h3>
+                <form action="{{ url_for('supplier_add') }}" method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <input type="text" name="supplier_name" placeholder="ชื่อบริษัท" required class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="contact_name" placeholder="ชื่อผู้ติดต่อ" class="form-input px-4 py-3 rounded-lg">
+                    <input type="email" name="email" placeholder="อีเมล" class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="phone" placeholder="เบอร์โทร" class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="city" placeholder="เมือง" class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="country" placeholder="ประเทศ" class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="address" placeholder="ที่อยู่" class="form-input md:col-span-2 px-4 py-3 rounded-lg">
+                    <button type="submit" class="btn-primary px-6 py-3 rounded-lg text-white font-semibold">เพิ่ม</button>
+                </form>
+            </div>
+
+        {% elif page == 'supplier_edit' and supplier %}
+            <div class="max-w-2xl mx-auto">
+                <a href="{{ url_for('suppliers_list') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับไปหน้าผู้จัดจำหน่าย</a>
+                <div class="card rounded-2xl p-8 mt-4">
+                    <h1 class="text-2xl font-bold mb-6" style="color: var(--text-primary);">แก้ไขผู้จัดจำหน่าย</h1>
+                    <form action="{{ url_for('supplier_edit', id=supplier.supplier_id) }}" method="POST" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ชื่อบริษัท</label><input type="text" name="supplier_name" value="{{ supplier.supplier_name }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ชื่อผู้ติดต่อ</label><input type="text" name="contact_name" value="{{ supplier.contact_name }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">อีเมล</label><input type="email" name="email" value="{{ supplier.email }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">เบอร์โทร</label><input type="text" name="phone" value="{{ supplier.phone }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">เมือง</label><input type="text" name="city" value="{{ supplier.city }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ประเทศ</label><input type="text" name="country" value="{{ supplier.country }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                        </div>
+                        <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ที่อยู่</label><textarea name="address" rows="2" class="form-input w-full px-4 py-3 rounded-lg">{{ supplier.address or '' }}</textarea></div>
+                        <div class="flex gap-3 pt-4">
+                            <a href="{{ url_for('suppliers_list') }}" class="flex-1 px-6 py-3 rounded-lg text-center border" style="border-color: var(--border-color); color: var(--text-secondary);">← กลับหน้าผู้จัดจำหน่าย</a>
+                            <button type="submit" class="flex-1 btn-primary px-6 py-3 rounded-lg text-white font-semibold">✓ บันทึก</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        <!-- ==================== CUSTOMERS PAGE ==================== -->
+        {% elif page == 'customers' %}
+            <div class="mb-8 flex items-center justify-between">
+                <div><a href="{{ url_for('index') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับหน้าหลัก</a><h1 class="text-3xl font-bold mt-2" style="color: var(--text-primary);">จัดการลูกค้า</h1></div>
+            </div>
+            <div class="card rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full">
+                        <thead>
+                            <tr>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">#</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">ชื่อ-นามสกุล</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">อีเมล</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">เบอร์โทร</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">ที่อยู่</th>
+                                <th class="px-6 py-4 text-center text-sm font-semibold" style="color: var(--text-primary);">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in customers %}
+                                <tr class="hover:bg-white/5">
+                                    <td class="px-6 py-4 text-sm font-mono" style="color: var(--text-secondary);">{{ c.customer_id }}</td>
+                                    <td class="px-6 py-4 font-medium" style="color: var(--text-primary);">{{ c.first_name }} {{ c.last_name }}</td>
+                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ c.email }}</td>
+                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ c.phone }}</td>
+                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ c.city }}, {{ c.country }}</td>
+                                    <td class="px-6 py-4 text-center">
+                                        <a href="{{ url_for('customer_edit', id=c.customer_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1"><svg class="w-5 h-5 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
+                                        <a href="{{ url_for('customer_delete', id=c.customer_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1" onclick="return confirm('ต้องการลบหรือไม่?')"><svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card rounded-xl p-6 mt-6">
+                <h3 class="font-semibold mb-4" style="color: var(--text-primary);">เพิ่มลูกค้าใหม่</h3>
+                <form action="{{ url_for('customer_add') }}" method="POST" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <input type="text" name="first_name" placeholder="ชื่อ" required class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="last_name" placeholder="นามสกุล" required class="form-input px-4 py-3 rounded-lg">
+                    <input type="email" name="email" placeholder="อีเมล" required class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="phone" placeholder="เบอร์โทร" class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="address" placeholder="ที่อยู่" class="form-input md:col-span-2 px-4 py-3 rounded-lg">
+                    <input type="text" name="city" placeholder="เมือง" class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="country" placeholder="ประเทศ" value="Thailand" class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="postal_code" placeholder="รหัสไปรษณีย์" class="form-input px-4 py-3 rounded-lg">
+                    <button type="submit" class="btn-primary px-6 py-3 rounded-lg text-white font-semibold md:col-span-4">เพิ่มลูกค้า</button>
+                </form>
+            </div>
+
+        {% elif page == 'customer_edit' and customer %}
+            <div class="max-w-2xl mx-auto">
+                <a href="{{ url_for('customers_list') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับไปหน้าลูกค้า</a>
+                <div class="card rounded-2xl p-8 mt-4">
+                    <h1 class="text-2xl font-bold mb-6" style="color: var(--text-primary);">แก้ไขลูกค้า</h1>
+                    <form action="{{ url_for('customer_edit', id=customer.customer_id) }}" method="POST" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ชื่อ</label><input type="text" name="first_name" value="{{ customer.first_name }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">นามสกุล</label><input type="text" name="last_name" value="{{ customer.last_name }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">อีเมล</label><input type="email" name="email" value="{{ customer.email }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">เบอร์โทร</label><input type="text" name="phone" value="{{ customer.phone }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div class="md:col-span-2"><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ที่อยู่</label><input type="text" name="address" value="{{ customer.address }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">เมือง</label><input type="text" name="city" value="{{ customer.city }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ประเทศ</label><input type="text" name="country" value="{{ customer.country }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">รหัสไปรษณีย์</label><input type="text" name="postal_code" value="{{ customer.postal_code }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                        </div>
+                        <div class="flex gap-3 pt-4">
+                            <a href="{{ url_for('customers_list') }}" class="flex-1 px-6 py-3 rounded-lg text-center border" style="border-color: var(--border-color); color: var(--text-secondary);">← กลับหน้าลูกค้า</a>
+                            <button type="submit" class="flex-1 btn-primary px-6 py-3 rounded-lg text-white font-semibold">✓ บันทึก</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        <!-- ==================== EMPLOYEES PAGE ==================== -->
+        {% elif page == 'employees' %}
+            <div class="mb-8 flex items-center justify-between">
+                <div><a href="{{ url_for('index') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับหน้าหลัก</a><h1 class="text-3xl font-bold mt-2" style="color: var(--text-primary);">จัดการพนักงาน</h1></div>
+            </div>
+            <div class="card rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full">
+                        <thead>
+                            <tr>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">#</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">ชื่อ-นามสกุล</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">ตำแหน่ง</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">อีเมล</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">วันที่รับเข้า</th>
+                                <th class="px-6 py-4 text-right text-sm font-semibold" style="color: var(--text-primary);">เงินเดือน</th>
+                                <th class="px-6 py-4 text-center text-sm font-semibold" style="color: var(--text-primary);">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for e in employees %}
+                                <tr class="hover:bg-white/5">
+                                    <td class="px-6 py-4 text-sm font-mono" style="color: var(--text-secondary);">{{ e.employee_id }}</td>
+                                    <td class="px-6 py-4 font-medium" style="color: var(--text-primary);">{{ e.first_name }} {{ e.last_name }}</td>
+                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);"><span class="px-2 py-1 rounded-full text-xs bg-neon-purple/20 text-neon-purple">{{ e.position }}</span></td>
+                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ e.email }}</td>
+                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ e.hire_date }}</td>
+                                    <td class="px-6 py-4 text-right font-mono" style="color: var(--accent);">฿{{ "{:,.0f}".format(e.salary) }}</td>
+                                    <td class="px-6 py-4 text-center">
+                                        <a href="{{ url_for('employee_edit', id=e.employee_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1"><svg class="w-5 h-5 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
+                                        <a href="{{ url_for('employee_delete', id=e.employee_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1" onclick="return confirm('ต้องการลบหรือไม่?')"><svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card rounded-xl p-6 mt-6">
+                <h3 class="font-semibold mb-4" style="color: var(--text-primary);">เพิ่มพนักงานใหม่</h3>
+                <form action="{{ url_for('employee_add') }}" method="POST" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <input type="text" name="first_name" placeholder="ชื่อ" required class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="last_name" placeholder="นามสกุล" required class="form-input px-4 py-3 rounded-lg">
+                    <input type="email" name="email" placeholder="อีเมล" required class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="phone" placeholder="เบอร์โทร" class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="position" placeholder="ตำแหน่ง" required class="form-input px-4 py-3 rounded-lg">
+                    <input type="date" name="hire_date" required class="form-input px-4 py-3 rounded-lg">
+                    <input type="number" name="salary" placeholder="เงินเดือน" step="0.01" required class="form-input px-4 py-3 rounded-lg">
+                    <button type="submit" class="btn-primary px-6 py-3 rounded-lg text-white font-semibold">เพิ่ม</button>
+                </form>
+            </div>
+
+        {% elif page == 'employee_edit' and employee %}
+            <div class="max-w-2xl mx-auto">
+                <a href="{{ url_for('employees_list') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับไปหน้าพนักงาน</a>
+                <div class="card rounded-2xl p-8 mt-4">
+                    <h1 class="text-2xl font-bold mb-6" style="color: var(--text-primary);">แก้ไขพนักงาน</h1>
+                    <form action="{{ url_for('employee_edit', id=employee.employee_id) }}" method="POST" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ชื่อ</label><input type="text" name="first_name" value="{{ employee.first_name }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">นามสกุล</label><input type="text" name="last_name" value="{{ employee.last_name }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">อีเมล</label><input type="email" name="email" value="{{ employee.email }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">เบอร์โทร</label><input type="text" name="phone" value="{{ employee.phone }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ตำแหน่ง</label><input type="text" name="position" value="{{ employee.position }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">วันที่รับเข้า</label><input type="date" name="hire_date" value="{{ employee.hire_date[:10] if employee.hire_date else '' }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">เงินเดือน</label><input type="number" name="salary" value="{{ employee.salary if employee.salary is not none else '' }}" step="0.01" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                        </div>
+                        <div class="flex gap-3 pt-4">
+                            <a href="{{ url_for('employees_list') }}" class="flex-1 px-6 py-3 rounded-lg text-center border" style="border-color: var(--border-color); color: var(--text-secondary);">← กลับหน้าพนักงาน</a>
+                            <button type="submit" class="flex-1 btn-primary px-6 py-3 rounded-lg text-white font-semibold">✓ บันทึก</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        <!-- ==================== ORDERS PAGE ==================== -->
+        {% elif page == 'orders' %}
+            <div class="mb-8 flex items-center justify-between">
+                <div><a href="{{ url_for('index') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับหน้าหลัก</a><h1 class="text-3xl font-bold mt-2" style="color: var(--text-primary);">จัดการคำสั่งซื้อ</h1></div>
+            </div>
+            <div class="card rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full">
+                        <thead>
+                            <tr>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">#</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">ลูกค้า</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">พนักงาน</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold" style="color: var(--text-primary);">วันที่</th>
+                                <th class="px-6 py-4 text-center text-sm font-semibold" style="color: var(--text-primary);">สถานะ</th>
+                                <th class="px-6 py-4 text-right text-sm font-semibold" style="color: var(--text-primary);">ยอดรวม</th>
+                                <th class="px-6 py-4 text-center text-sm font-semibold" style="color: var(--text-primary);">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for o in orders %}
+                                <tr class="hover:bg-white/5">
+                                    <td class="px-6 py-4 text-sm font-mono" style="color: var(--text-secondary);">{{ o.order_id }}</td>
+                                    <td class="px-6 py-4 font-medium" style="color: var(--text-primary);">{{ o.customer_name }}</td>
+                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ o.employee_name }}</td>
+                                    <td class="px-6 py-4 text-sm" style="color: var(--text-secondary);">{{ o.order_date }}</td>
+                                    <td class="px-6 py-4 text-center"><span class="px-3 py-1 rounded-full text-xs font-medium {% if o.status == 'completed' %}bg-green-500/20 text-green-400{% elif o.status == 'shipped' %}bg-blue-500/20 text-blue-400{% elif o.status == 'processing' %}bg-yellow-500/20 text-yellow-400{% else %}bg-gray-500/20 text-gray-400{% endif %}">{{ o.status }}</span></td>
+                                    <td class="px-6 py-4 text-right font-mono" style="color: var(--accent);">฿{{ "{:,.0f}".format(o.total_amount) }}</td>
+                                    <td class="px-6 py-4 text-center">
+                                        <a href="{{ url_for('order_edit', id=o.order_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1"><svg class="w-5 h-5 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
+                                        <a href="{{ url_for('order_delete', id=o.order_id) }}" class="inline-block p-2 rounded-lg hover:bg-white/10 mx-1" onclick="return confirm('ต้องการลบหรือไม่?')"><svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card rounded-xl p-6 mt-6">
+                <h3 class="font-semibold mb-4" style="color: var(--text-primary);">เพิ่มคำสั่งซื้อใหม่</h3>
+                <form action="{{ url_for('order_add') }}" method="POST" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <select name="customer_id" required class="form-input px-4 py-3 rounded-lg"><option value="">เลือกลูกค้า</option>{% for c in customers %}<option value="{{ c.customer_id }}">{{ c.first_name }} {{ c.last_name }}</option>{% endfor %}</select>
+                    <select name="employee_id" required class="form-input px-4 py-3 rounded-lg"><option value="">เลือกพนักงาน</option>{% for e in employees %}<option value="{{ e.employee_id }}">{{ e.first_name }} {{ e.last_name }}</option>{% endfor %}</select>
+                    <input type="date" name="order_date" required class="form-input px-4 py-3 rounded-lg">
+                    <select name="status" required class="form-input px-4 py-3 rounded-lg"><option value="pending">Pending</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="completed">Completed</option></select>
+                    <input type="number" name="total_amount" placeholder="ยอดรวม" step="0.01" required class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="shipping_address" placeholder="ที่อยู่จัดส่ง" class="form-input md:col-span-2 px-4 py-3 rounded-lg">
+                    <input type="text" name="shipping_city" placeholder="เมือง" class="form-input px-4 py-3 rounded-lg">
+                    <input type="text" name="shipping_country" placeholder="ประเทศ" value="Thailand" class="form-input px-4 py-3 rounded-lg">
+                    <button type="submit" class="btn-primary px-6 py-3 rounded-lg text-white font-semibold md:col-span-4">เพิ่มคำสั่งซื้อ</button>
+                </form>
+            </div>
+
+        {% elif page == 'order_edit' and order %}
+            <div class="max-w-2xl mx-auto">
+                <a href="{{ url_for('orders_list') }}" class="text-sm hover:underline" style="color: var(--text-secondary);">← กลับไปหน้าคำสั่งซื้อ</a>
+                <div class="card rounded-2xl p-8 mt-4">
+                    <h1 class="text-2xl font-bold mb-6" style="color: var(--text-primary);">แก้ไขคำสั่งซื้อ</h1>
+                    <form action="{{ url_for('order_edit', id=order.order_id) }}" method="POST" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ลูกค้า</label><select name="customer_id" required class="form-input w-full px-4 py-3 rounded-lg">{% for c in customers %}<option value="{{ c.customer_id }}" {% if order.customer_id == c.customer_id %}selected{% endif %}>{{ c.first_name }} {{ c.last_name }}</option>{% endfor %}</select></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">พนักงาน</label><select name="employee_id" required class="form-input w-full px-4 py-3 rounded-lg">{% for e in employees %}<option value="{{ e.employee_id }}" {% if order.employee_id == e.employee_id %}selected{% endif %}>{{ e.first_name }} {{ e.last_name }}</option>{% endfor %}</select></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">วันที่</label><input type="date" name="order_date" value="{{ order.order_date[:10] if order.order_date else '' }}" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">สถานะ</label><select name="status" required class="form-input w-full px-4 py-3 rounded-lg"><option value="pending" {% if order.status == 'pending' %}selected{% endif %}>Pending</option><option value="processing" {% if order.status == 'processing' %}selected{% endif %}>Processing</option><option value="shipped" {% if order.status == 'shipped' %}selected{% endif %}>Shipped</option><option value="completed" {% if order.status == 'completed' %}selected{% endif %}>Completed</option></select></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ยอดรวม</label><input type="number" name="total_amount" value="{{ order.total_amount if order.total_amount is not none else '' }}" step="0.01" required class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">เมืองจัดส่ง</label><input type="text" name="shipping_city" value="{{ order.shipping_city }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div class="md:col-span-2"><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ที่อยู่จัดส่ง</label><input type="text" name="shipping_address" value="{{ order.shipping_address }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                            <div><label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">ประเทศจัดส่ง</label><input type="text" name="shipping_country" value="{{ order.shipping_country }}" class="form-input w-full px-4 py-3 rounded-lg"></div>
+                        </div>
+                        <div class="flex gap-3 pt-4">
+                            <a href="{{ url_for('orders_list') }}" class="flex-1 px-6 py-3 rounded-lg text-center border" style="border-color: var(--border-color); color: var(--text-secondary);">← กลับหน้าคำสั่งซื้อ</a>
+                            <button type="submit" class="flex-1 btn-primary px-6 py-3 rounded-lg text-white font-semibold">✓ บันทึก</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        <!-- ==================== DEFAULT HOME ==================== -->
+        {% else %}
+            <div class="text-center py-20">
+                <h1 class="text-4xl font-bold mb-4" style="color: var(--text-primary);">Computer-Store</h1>
+                <p class="text-xl" style="color: var(--text-secondary);">ระบบจัดการข้อมูล</p>
+                <div class="mt-8 flex justify-center gap-4">
+                    <a href="{{ url_for('products') }}" class="btn-primary px-8 py-4 rounded-xl text-white font-semibold">ดูสินค้า</a>
+                    <a href="{{ url_for('categories_list') }}" class="px-8 py-4 rounded-xl border font-semibold" style="border-color: var(--border-color); color: var(--text-primary);">หมวดหมู่</a>
+                </div>
+            </div>
+        {% endif %}
+        
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t mt-12 py-8" style="border-color: var(--border-color); background-color: var(--bg-secondary);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <p style="color: var(--text-secondary);">© 2024 Computer-Store. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Hidden form for image actions -->
+    <form id="image-action-form" method="POST" style="display:none;"></form>
+
+    <script>
+        // Image Action Helper
+        function submitImageAction(url, confirmMsg) {
+            if (confirmMsg && !confirm(confirmMsg)) return;
+            const form = document.getElementById('image-action-form');
+            form.action = url;
+            form.submit();
+        }
+
+        // Theme Toggle
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        }
+        function updateThemeIcon(theme) {
+            const darkIcon = document.getElementById('theme-icon-dark');
+            const lightIcon = document.getElementById('theme-icon-light');
+            if (theme === 'dark') { darkIcon.classList.remove('hidden'); lightIcon.classList.add('hidden'); }
+            else { darkIcon.classList.add('hidden'); lightIcon.classList.remove('hidden'); }
+        }
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+        
+        // Modal Toggle
+        function toggleModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.classList.toggle('hidden');
+        }
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('fixed') && e.target.classList.contains('inset-0')) e.target.classList.add('hidden');
+        });
+        
+        // Preview Images Before Upload
+        function previewImages(event) {
+            const preview = document.getElementById('image-preview');
+            if (!preview) return;
+            const files = event.target.files;
+            for (let file of files) {
+                if (!file.type.startsWith('image/')) continue;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const div = document.createElement('div');
+                    div.className = 'relative aspect-square rounded-lg overflow-hidden border';
+                    div.style.borderColor = 'var(--border-color)';
+                    div.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover"><button type="button" class="absolute top-1 right-1 p-1 rounded-full bg-red-500/80 hover:bg-red-500" onclick="this.closest('div').remove()"><svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg></button>`;
+                    preview.appendChild(div);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        function handleDrop(event) {
+            const input = document.getElementById('image-upload') || document.getElementById('image-upload-edit');
+            if (input) { input.files = event.dataTransfer.files; previewImages({ target: input }); }
+        }
+        
+        // Simple test to verify JavaScript is working
+        console.log('JavaScript loaded successfully!');
+        
+        // Auto-hide Flash Messages after 3 seconds
+        setTimeout(function() {
+            const messages = document.querySelectorAll('.animate-fade');
+            messages.forEach(msg => {
+                msg.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                msg.style.opacity = '0';
+                msg.style.transform = 'translateY(-20px)';
+                setTimeout(() => msg.remove(), 500);
+            });
+        }, 3000);
+    </script>
+</body>
+</html>
